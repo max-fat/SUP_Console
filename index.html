@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SUP Console — генератор прошивок</title>
+  <meta name="description" content="Сборка прошивки для портативных консолей SUP 400-in-1: загрузите дамп, добавьте NES-игры и сохраните новый образ флеш-памяти.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='3' width='14' height='10' rx='3' fill='%23ffb000'/%3E%3Crect x='3' y='7' width='4' height='2' fill='%23111'/%3E%3Crect x='4' y='6' width='2' height='4' fill='%23111'/%3E%3Ccircle cx='11' cy='7' r='1' fill='%23111'/%3E%3Ccircle cx='12.5' cy='9' r='1' fill='%23111'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb000"/><stop offset="1" stop-color="#ff7a00"/></linearGradient></defs><rect x="9" y="19" width="12" height="4" rx="1" fill="#1b1b1b"/><rect x="13" y="15" width="4" height="12" rx="1" fill="#1b1b1b"/><circle cx="29" cy="18" r="2.6" fill="#1b1b1b"/><circle cx="34" cy="24" r="2.6" fill="#1b1b1b"/></svg>
+        <div>
+          <h1>SUP Console</h1>
+          <p>Генератор прошивок для портативных консолей SUP 400-in-1 (OneBus)</p>
+        </div>
+      </div>
+      <ol class="steps-nav">
+        <li id="nav1">1 · Дамп</li>
+        <li id="nav2">2 · Игры</li>
+        <li id="nav3">3 · Сохранение</li>
+      </ol>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- STEP 1 -->
+    <section class="card" id="step1">
+      <h2><span class="num">1</span> Загрузите дамп прошивки (.bin)</h2>
+      <label class="drop" id="dumpDrop">
+        <input type="file" id="dumpInput" accept=".bin,.rom,.nes,application/octet-stream" hidden>
+        <span class="drop-icon">⬆</span>
+        <span class="drop-title">Перетащите файл дампа сюда или нажмите, чтобы выбрать</span>
+        <span class="drop-sub">Полный дамп флеш-памяти консоли (обычно 8 или 16 МБ). Файл никуда не отправляется — всё обрабатывается в браузере.</span>
+      </label>
+
+      <div id="dumpInfo" class="hidden">
+        <div class="info-grid">
+          <div class="info"><span>Файл</span><b id="dName">—</b></div>
+          <div class="info"><span>Размер дампа</span><b id="dSize">—</b></div>
+          <div class="info">
+            <span>Свайп битов</span>
+            <b id="dSwap">—</b>
+            <select id="swapSelect" title="Изменить вручную"></select>
+          </div>
+          <div class="info"><span>Меню</span><b id="dMenu">—</b></div>
+          <div class="info"><span>Код сброса</span><b id="dReset">—</b></div>
+          <div class="info"><span>Первые 512 КБ</span><b>сохраняются, меняется только таблица списка игр</b></div>
+        </div>
+        <div id="dumpMsg"></div>
+        <details class="spoiler" id="origSpoiler">
+          <summary>Список игр в дампе <span class="pill" id="origCount">0</span></summary>
+          <div class="table-wrap">
+            <table class="tbl" id="origTable">
+              <thead><tr><th>#</th><th>Название</th><th>Маппер</th><th>PRG</th><th>CHR</th><th>Зерк.</th><th>Адрес PRG</th><th>Адрес CHR</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="card" id="step2">
+      <h2><span class="num">2</span> Добавьте игры (.nes)</h2>
+      <label class="drop small" id="nesDrop">
+        <input type="file" id="nesInput" accept=".nes" multiple hidden>
+        <span class="drop-icon">＋</span>
+        <span class="drop-title">Перетащите .nes файлы или нажмите, чтобы выбрать</span>
+        <span class="drop-sub">Поддерживаются мапперы 0 (NROM) и 4 (MMC3): PRG до 512 КБ, CHR до 256 КБ или CHR-RAM. Отмеченные игры заменят игры оригинального дампа.</span>
+      </label>
+      <div id="nesMsg"></div>
+
+      <div id="nesBlock" class="hidden">
+        <div class="toolbar">
+          <button class="btn ghost" id="selAll">Отметить все</button>
+          <button class="btn ghost" id="selNone">Снять все</button>
+          <button class="btn ghost" id="sortAZ">Сортировать А→Я</button>
+          <button class="btn ghost danger" id="clearAll">Удалить все</button>
+          <span class="spacer"></span>
+          <span class="muted" id="nesSummary"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl" id="nesTable">
+            <thead>
+              <tr>
+                <th class="c-chk"><input type="checkbox" id="chkAll" title="Отметить все"></th>
+                <th>#</th><th>Название в меню</th><th>Маппер</th><th>PRG</th><th>CHR</th><th>Зерк.</th><th>Файл</th><th>В памяти</th><th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="card" id="step3">
+      <h2><span class="num">3</span> Заполненность памяти и сохранение</h2>
+      <div class="chip-row">
+        <label>Объём флеш-памяти
+          <select id="chipSelect">
+            <option value="1">1 МБ</option><option value="2">2 МБ</option><option value="4">4 МБ</option>
+            <option value="8" selected>8 МБ</option><option value="16">16 МБ</option>
+          </select>
+        </label>
+        <span class="muted" id="chipNote"></span>
+      </div>
+
+      <div class="bar" id="bar" aria-label="Заполненность памяти">
+        <div class="seg menu" id="segMenu" title="Меню (первые 512 КБ)"></div>
+        <div class="seg games" id="segGames"></div>
+        <div class="seg over" id="segOver"></div>
+      </div>
+      <div class="bar-legend">
+        <span><i class="lg menu"></i>Меню 512 КБ</span>
+        <span><i class="lg games"></i>Игры</span>
+        <span><i class="lg free"></i>Свободно</span>
+        <span class="spacer"></span>
+        <b id="barText">—</b>
+      </div>
+      <div class="meters">
+        <div class="meter"><span>Игр в меню</span><b id="mGames">0 / 500</b></div>
+        <div class="meter"><span>Названия</span><b id="mNames">0 / 8192 Б</b></div>
+        <div class="meter"><span>Свободно</span><b id="mFree">—</b></div>
+      </div>
+
+      <label class="check hidden" id="resetFixRow">
+        <input type="checkbox" id="resetFix">
+        <span>Записать код сброса в формате консоли (опкоды с перестановкой битов 4↔5). Нужен, если дамп был подготовлен для эмулятора.</span>
+      </label>
+
+      <div id="buildMsg"></div>
+      <div class="save-row">
+        <button class="btn primary big" id="saveBtn" disabled>💾 Сохранить прошивку</button>
+        <button class="btn ghost" id="saveEmuBtn" disabled title="Без свайпа битов данных — для просмотра в эмуляторе (EmuVT, FCEUX)">Версия для эмулятора</button>
+      </div>
+      <details class="spoiler hidden" id="layoutSpoiler">
+        <summary>Карта размещения игр</summary>
+        <div class="table-wrap">
+          <table class="tbl" id="layoutTable">
+            <thead><tr><th>#</th><th>Название</th><th>PRG</th><th>CHR</th><th>Параметры запуска</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="card note">
+      <h2>Как это работает</h2>
+      <ul>
+        <li>Дамп анализируется в браузере: определяется перестановка линий данных флеш-памяти (свайп битов D<i>n</i> ↔ D<i>n+8</i>), затем читается список игр английского меню.</li>
+        <li>Первые 512 КБ (загрузчик, инициализация экрана, меню, тест-программа) копируются из вашего дампа. Переписываются только таблица названий/параметров запуска игр (0x78000–0x7DFFF) и 4 маленьких патча меню: старт сразу в английский список, без переадресации пунктов и «горячих клавиш».</li>
+        <li>Игры размещаются начиная с 0x80000, PRG и CHR дополняются до степени двойки и выравниваются; одинаковые данные хранятся один раз.</li>
+        <li>При сохранении к образу применяется тот же свайп битов, что и в исходном дампе, поэтому файл можно сразу записывать программатором обратно в микросхему.</li>
+        <li>Формат основан на исследованиях <a href="https://nyh-workshop.github.io/Custom-ROM-Sup-Game-Box-400in1/" target="_blank" rel="noopener">nyh-workshop</a> (Sup Game Box 400-in-1). Другие версии меню могут не поддерживаться — сайт сообщит об этом. Всегда сохраняйте копию оригинального дампа!</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap foot">SUP Console · работает полностью офлайн в браузере</footer>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
