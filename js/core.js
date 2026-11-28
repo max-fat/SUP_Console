@@ -425,8 +425,17 @@ export function fmtSize(n) {
 export const hex6 = (n) => '0x' + n.toString(16).toUpperCase().padStart(6, '0');
 
 /** strip a 16-byte NES header from a dump saved as .nes (mapper 256) */
+/**
+ * Programmers (e.g. XGecu T48/T56) often append 256 bytes after the main array (TSOP56 S29GL / TC58FVM7 dumps:
+ * 8 MiB + 256 B, 64 MiB + 256 B). That tail is cut off for the analysis and appended unchanged when saving, so the
+ * output file has the same size and layout as the dump.
+ */
 export function normalizeDump(data) {
-  if (data.length >= 16 + MENU_END && data[0] === 0x4E && data[1] === 0x45 && data[2] === 0x53 && data[3] === 0x1A)
-    return { data: data.subarray(16), hadHeader: true };
-  return { data, hadHeader: false };
+  let header = null, tail = null;
+  if (data.length >= 16 + MENU_END && data[0] === 0x4E && data[1] === 0x45 && data[2] === 0x53 && data[3] === 0x1A) {
+    header = data.slice(0, 16); data = data.subarray(16);
+  }
+  const body = data.length - 256;
+  if (body >= MENU_END && (body & (body - 1)) === 0) { tail = data.slice(body); data = data.subarray(0, body); }
+  return { data, hadHeader: !!header, header, tail };
 }

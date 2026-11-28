@@ -53,11 +53,11 @@ async function loadDump(file) {
   const dumpMsg = $('dumpMsg');
   try {
     const bytes = await readFile(file);
-    const { data, hadHeader } = C.normalizeDump(bytes);
+    const { data, hadHeader, tail } = C.normalizeDump(bytes);
     if (data.length < C.MENU_END) throw new Error(`файл слишком мал (${C.fmtSize(data.length)}): нужен полный дамп, минимум 512 КБ`);
     const raw = data.slice();
     const detection = C.detectSwap(raw);
-    state.dump = { fileName: file.name, raw, hadHeader, detection, swapMask: detection.best.mask };
+    state.dump = { fileName: file.name, raw, hadHeader, tail, detection, swapMask: detection.best.mask };
     if (!state.chipManual) {
       let mb = Math.max(1, Math.min(16, raw.length / C.MB));
       if (!isPow2(mb)) mb = 2 ** Math.ceil(Math.log2(mb));
@@ -89,7 +89,10 @@ function analyseDump() {
   $('dumpInfo').classList.remove('hidden');
   $('dumpDrop').classList.add('loaded');
   $('dumpDrop').querySelector('.drop-title').textContent = `Загружен: ${d.fileName} — нажмите или перетащите, чтобы заменить`;
-  $('dName').textContent = d.fileName + (d.hadHeader ? ' (снят NES-заголовок 16 Б)' : '');
+  const notes = [];
+  if (d.hadHeader) notes.push('снят NES-заголовок 16 Б');
+  if (d.tail) notes.push('служебные 256 Б в конце файла программатора отделены и будут добавлены при сохранении');
+  $('dName').textContent = d.fileName + (notes.length ? ` (${notes.join('; ')})` : '');
   const sz = d.raw.length;
   $('dSize').innerHTML = `${esc(C.fmtSize(sz))} <span class="muted">(${sz.toLocaleString('ru-RU')} байт)</span>` +
     (isPow2(sz) ? '' : ' <span class="warn">— размер не степень двойки</span>');
@@ -351,7 +354,12 @@ function doBuild(forEmulator) {
       download(img, `${base}_custom_emu.bin`);
       toast('Сохранена версия для эмулятора');
     } else {
-      download(r.image, `${base}_custom.bin`);
+      let out = r.image;
+      if (d.tail && out.length === d.raw.length) {          // keep the programmer's file layout (array + 256 B)
+        out = new Uint8Array(r.image.length + d.tail.length);
+        out.set(r.image); out.set(d.tail, r.image.length);
+      }
+      download(out, `${base}_custom.bin`);
       toast('Прошивка сохранена');
     }
     msg($('buildMsg'), 'ok', `Собрано: ${r.plan.games.length} игр, ${C.fmtSize(r.plan.used)} данных игр в ${C.fmtSize(state.chipMB * C.MB)}.\n` +
