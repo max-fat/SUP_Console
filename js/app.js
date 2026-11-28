@@ -48,6 +48,9 @@ function setupDrop(zone, input, onFiles) {
   });
 }
 
+/** menu model of the loaded dump (SUP 400-in-1 by default) */
+const model = () => (state.dump && state.dump.menu ? state.dump.menu.model : C.MODEL_400);
+
 // ------------------------------------------------------------------------------------------- step 1: dump
 async function loadDump(file) {
   const dumpMsg = $('dumpMsg');
@@ -70,7 +73,7 @@ async function loadDump(file) {
     state.dump = null;
     msg(dumpMsg, 'err', 'Не удалось прочитать дамп: ' + e.message);
     $('dumpInfo').classList.remove('hidden');
-    ['dName', 'dSize', 'dSwap', 'dMenu', 'dReset'].forEach((id) => { $(id).textContent = '—'; });
+    ['dName', 'dSize', 'dSwap', 'dModel', 'dMenu', 'dReset'].forEach((id) => { $(id).textContent = '—'; });
     $('dName').textContent = file.name;
   }
   render();
@@ -108,6 +111,7 @@ function analyseDump() {
   else if (!d.swapMask) $('dSwap').innerHTML = `<span class="ok">не требуется</span>${auto ? '' : ' <span class="warn">(вручную)</span>'}`;
   else $('dSwap').innerHTML = `<span class="warn">требуется: ${esc(C.swapLabel(d.swapMask))}</span>${auto ? '' : ' (вручную)'}`;
 
+  $('dModel').innerHTML = d.menu ? `<span class="ok">${esc(d.menu.model.label)}</span> <span class="muted">(определено автоматически)</span>` : '<span class="err">не определена</span>';
   if (d.menu) {
     const uniq = d.menu.games.filter((g) => !g.sameAs).length;
     $('dMenu').innerHTML = `<span class="ok">найдено</span> · ${d.menu.count} пунктов` + (uniq !== d.menu.count ? ` (${uniq} уникальных)` : '') +
@@ -115,17 +119,18 @@ function analyseDump() {
   } else {
     $('dMenu').innerHTML = '<span class="err">список игр не найден</span>';
   }
-  $('dReset').innerHTML = {
+  const is400 = d.menu && d.menu.model.id === 'sup400';
+  $('dReset').innerHTML = !is400 && d.menu ? '<span class="muted">сохраняется как есть</span>' : {
     unit: '<span class="ok">формат консоли</span> <span class="muted">(опкоды 4↔5)</span>',
     emu: '<span class="warn">формат эмулятора</span>',
     unknown: '<span class="muted">неизвестный вариант (сохраняется как есть)</span>',
   }[d.resetForm];
 
   if (!d.menu) {
-    msg($('dumpMsg'), 'err', 'В дампе не найден список игр меню SUP 400-in-1 (ни с одним вариантом свайпа битов). Возможно, это другая модель консоли, повреждённый дамп или нестандартная перестановка линий данных.');
+    msg($('dumpMsg'), 'err', 'В дампе не найден список игр известного меню (SUP 400-in-1, SUP 500-in-1) ни с одним вариантом свайпа битов. Возможно, это другая модель консоли (например, SUP 800-in-1 пока не поддерживается), неполный или повреждённый дамп, или нестандартная перестановка линий данных.');
   } else if (d.patchError) {
     msg($('dumpMsg'), 'warn', d.patchError);
-  } else if (d.resetForm === 'emu') {
+  } else if (is400 && d.resetForm === 'emu') {
     msg($('dumpMsg'), 'warn', 'Код сброса в дампе в «эмуляторном» виде (без перестановки битов опкодов). Если дамп снят с консоли — всё в порядке; если он подготовлен для эмулятора, отметьте опцию в шаге 3.');
   } else msg($('dumpMsg'), '', '');
 
@@ -194,7 +199,7 @@ function renderNes() {
   tb.innerHTML = state.nes.map((x, idx) => {
     const n = x.nes, pos = posOf.get(x.id);
     const bad = !!n.problem;
-    const shown = pos ? C.cleanName(x.name, pos) : '';
+    const shown = pos ? C.cleanName(x.name, pos, model()) : '';
     const typed = (x.name || '').toUpperCase().split(/\s+/).filter(Boolean).join(' ');
     let note = '';
     if (pos && shown !== typed) note = `в меню: «${shown}»`;
@@ -273,7 +278,7 @@ $('clearAll').addEventListener('click', () => {
 // ------------------------------------------------------------------------------------------- step 3: capacity + save
 function currentPlan() {
   const sel = selectedGames();
-  return C.plan(sel.map((x) => ({ name: x.name, nes: x.nes })), state.chipMB * C.MB);
+  return C.plan(sel.map((x) => ({ name: x.name, nes: x.nes })), state.chipMB * C.MB, model());
 }
 
 function renderCapacity() {
@@ -295,8 +300,9 @@ function renderCapacity() {
   $('barText').innerHTML = used > p.area
     ? `<span class="err">Переполнение: ${C.fmtSize(totalUsed)} из ${C.fmtSize(chip)} (+${C.fmtSize(used - p.area)})</span>`
     : `${C.fmtSize(totalUsed)} из ${C.fmtSize(chip)} · ${pct}%`;
-  $('mGames').innerHTML = `<span class="${p.games.length > C.MAX_GAMES ? 'err' : ''}">${p.games.length} / ${C.MAX_GAMES}</span>`;
-  $('mNames').innerHTML = `<span class="${p.namesBytes > C.NAMES_SIZE ? 'err' : ''}">${p.namesBytes} / ${C.NAMES_SIZE} Б</span>`;
+  const md = model();
+  $('mGames').innerHTML = `<span class="${p.games.length > md.maxGames ? 'err' : ''}">${p.games.length} / ${md.maxGames}</span>`;
+  $('mNames').innerHTML = `<span class="${p.namesBytes > md.namesSize ? 'err' : ''}">${p.namesBytes} / ${md.namesSize} Б</span>`;
   $('mFree').innerHTML = used > p.area ? '<span class="err">0</span>' : C.fmtSize(p.area - used);
 
   const d = state.dump;
@@ -318,7 +324,7 @@ function renderCapacity() {
   msg($('buildMsg'), ready ? 'ok' : (d ? 'err' : 'warn'), ready
     ? `Готово к сборке: ${p.games.length} игр, ${C.fmtSize(used)} данных игр.` + (d.swapMask ? ` К файлу будет применён свайп ${C.swapLabel(d.swapMask)}.` : '')
     : problems.join('\n'));
-  $('resetFixRow').classList.toggle('hidden', !(d && d.resetForm === 'emu'));
+  $('resetFixRow').classList.toggle('hidden', !(d && d.menu && d.menu.model.id === 'sup400' && d.resetForm === 'emu'));
   return p;
 }
 
@@ -345,6 +351,7 @@ function doBuild(forEmulator) {
       raw: d.raw, swapMask: d.swapMask, chipSize: state.chipMB * C.MB,
       games: sel.map((x) => ({ name: x.name, nes: x.nes })),
       resetForm: $('resetFix').checked && d.resetForm === 'emu' ? 'unit' : null,
+      model: model(),
     });
     const base = d.fileName.replace(/\.[^.]*$/, '');
     if (forEmulator) {
