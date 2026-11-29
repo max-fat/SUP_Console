@@ -48,16 +48,19 @@ function setupDrop(zone, input, onFiles) {
   });
 }
 
+/** menu model of the loaded dump (SUP 400-in-1 by default) */
+const model = () => (state.dump && state.dump.menu ? state.dump.menu.model : C.MODEL_400);
+
 // ------------------------------------------------------------------------------------------- step 1: dump
 async function loadDump(file) {
   const dumpMsg = $('dumpMsg');
   try {
     const bytes = await readFile(file);
-    const { data, hadHeader } = C.normalizeDump(bytes);
+    const { data, hadHeader, tail } = C.normalizeDump(bytes);
     if (data.length < C.MENU_END) throw new Error(`файл слишком мал (${C.fmtSize(data.length)}): нужен полный дамп, минимум 512 КБ`);
     const raw = data.slice();
     const detection = C.detectSwap(raw);
-    state.dump = { fileName: file.name, raw, hadHeader, detection, swapMask: detection.best.mask };
+    state.dump = { fileName: file.name, raw, hadHeader, tail, detection, swapMask: detection.best.mask };
     if (!state.chipManual) {
       let mb = Math.max(1, Math.min(16, raw.length / C.MB));
       if (!isPow2(mb)) mb = 2 ** Math.ceil(Math.log2(mb));
@@ -70,7 +73,7 @@ async function loadDump(file) {
     state.dump = null;
     msg(dumpMsg, 'err', 'Не удалось прочитать дамп: ' + e.message);
     $('dumpInfo').classList.remove('hidden');
-    ['dName', 'dSize', 'dSwap', 'dMenu', 'dReset'].forEach((id) => { $(id).textContent = '—'; });
+    ['dName', 'dSize', 'dSwap', 'dModel', 'dMenu', 'dReset'].forEach((id) => { $(id).textContent = '—'; });
     $('dName').textContent = file.name;
   }
   render();
@@ -89,7 +92,10 @@ function analyseDump() {
   $('dumpInfo').classList.remove('hidden');
   $('dumpDrop').classList.add('loaded');
   $('dumpDrop').querySelector('.drop-title').textContent = `Загружен: ${d.fileName} — нажмите или перетащите, чтобы заменить`;
-  $('dName').textContent = d.fileName + (d.hadHeader ? ' (снят NES-заголовок 16 Б)' : '');
+  const notes = [];
+  if (d.hadHeader) notes.push('снят NES-заголовок 16 Б');
+  if (d.tail) notes.push('служебные 256 Б в конце файла программатора отделены и будут добавлены при сохранении');
+  $('dName').textContent = d.fileName + (notes.length ? ` (${notes.join('; ')})` : '');
   const sz = d.raw.length;
   $('dSize').innerHTML = `${esc(C.fmtSize(sz))} <span class="muted">(${sz.toLocaleString('ru-RU')} байт)</span>` +
     (isPow2(sz) ? '' : ' <span class="warn">— размер не степень двойки</span>');
@@ -105,6 +111,7 @@ function analyseDump() {
   else if (!d.swapMask) $('dSwap').innerHTML = `<span class="ok">не требуется</span>${auto ? '' : ' <span class="warn">(вручную)</span>'}`;
   else $('dSwap').innerHTML = `<span class="warn">требуется: ${esc(C.swapLabel(d.swapMask))}</span>${auto ? '' : ' (вручную)'}`;
 
+  $('dModel').innerHTML = d.menu ? `<span class="ok">${esc(d.menu.model.label)}</span> <span class="muted">(определено автоматически)</span>` : '<span class="err">не определена</span>';
   if (d.menu) {
     const uniq = d.menu.games.filter((g) => !g.sameAs).length;
     $('dMenu').innerHTML = `<span class="ok">найдено</span> · ${d.menu.count} пунктов` + (uniq !== d.menu.count ? ` (${uniq} уникальных)` : '') +
@@ -112,17 +119,18 @@ function analyseDump() {
   } else {
     $('dMenu').innerHTML = '<span class="err">список игр не найден</span>';
   }
-  $('dReset').innerHTML = {
+  const is400 = d.menu && d.menu.model.id === 'sup400';
+  $('dReset').innerHTML = !is400 && d.menu ? '<span class="muted">сохраняется как есть</span>' : {
     unit: '<span class="ok">формат консоли</span> <span class="muted">(опкоды 4↔5)</span>',
     emu: '<span class="warn">формат эмулятора</span>',
     unknown: '<span class="muted">неизвестный вариант (сохраняется как есть)</span>',
   }[d.resetForm];
 
   if (!d.menu) {
-    msg($('dumpMsg'), 'err', 'В дампе не найден список игр меню SUP 400-in-1 (ни с одним вариантом свайпа битов). Возможно, это другая модель консоли, повреждённый дамп или нестандартная перестановка линий данных.');
+    msg($('dumpMsg'), 'err', 'В дампе не найден список игр известного меню (SUP 400-in-1, SUP 500-in-1) ни с одним вариантом свайпа битов. Возможно, это другая модель консоли (например, SUP 800-in-1 пока не поддерживается), неполный или повреждённый дамп, или нестандартная перестановка линий данных.');
   } else if (d.patchError) {
     msg($('dumpMsg'), 'warn', d.patchError);
-  } else if (d.resetForm === 'emu') {
+  } else if (is400 && d.resetForm === 'emu') {
     msg($('dumpMsg'), 'warn', 'Код сброса в дампе в «эмуляторном» виде (без перестановки битов опкодов). Если дамп снят с консоли — всё в порядке; если он подготовлен для эмулятора, отметьте опцию в шаге 3.');
   } else msg($('dumpMsg'), '', '');
 
@@ -191,7 +199,7 @@ function renderNes() {
   tb.innerHTML = state.nes.map((x, idx) => {
     const n = x.nes, pos = posOf.get(x.id);
     const bad = !!n.problem;
-    const shown = pos ? C.cleanName(x.name, pos) : '';
+    const shown = pos ? C.cleanName(x.name, pos, model()) : '';
     const typed = (x.name || '').toUpperCase().split(/\s+/).filter(Boolean).join(' ');
     let note = '';
     if (pos && shown !== typed) note = `в меню: «${shown}»`;
@@ -270,7 +278,7 @@ $('clearAll').addEventListener('click', () => {
 // ------------------------------------------------------------------------------------------- step 3: capacity + save
 function currentPlan() {
   const sel = selectedGames();
-  return C.plan(sel.map((x) => ({ name: x.name, nes: x.nes })), state.chipMB * C.MB);
+  return C.plan(sel.map((x) => ({ name: x.name, nes: x.nes })), state.chipMB * C.MB, model());
 }
 
 function renderCapacity() {
@@ -292,8 +300,9 @@ function renderCapacity() {
   $('barText').innerHTML = used > p.area
     ? `<span class="err">Переполнение: ${C.fmtSize(totalUsed)} из ${C.fmtSize(chip)} (+${C.fmtSize(used - p.area)})</span>`
     : `${C.fmtSize(totalUsed)} из ${C.fmtSize(chip)} · ${pct}%`;
-  $('mGames').innerHTML = `<span class="${p.games.length > C.MAX_GAMES ? 'err' : ''}">${p.games.length} / ${C.MAX_GAMES}</span>`;
-  $('mNames').innerHTML = `<span class="${p.namesBytes > C.NAMES_SIZE ? 'err' : ''}">${p.namesBytes} / ${C.NAMES_SIZE} Б</span>`;
+  const md = model();
+  $('mGames').innerHTML = `<span class="${p.games.length > md.maxGames ? 'err' : ''}">${p.games.length} / ${md.maxGames}</span>`;
+  $('mNames').innerHTML = `<span class="${p.namesBytes > md.namesSize ? 'err' : ''}">${p.namesBytes} / ${md.namesSize} Б</span>`;
   $('mFree').innerHTML = used > p.area ? '<span class="err">0</span>' : C.fmtSize(p.area - used);
 
   const d = state.dump;
@@ -315,7 +324,7 @@ function renderCapacity() {
   msg($('buildMsg'), ready ? 'ok' : (d ? 'err' : 'warn'), ready
     ? `Готово к сборке: ${p.games.length} игр, ${C.fmtSize(used)} данных игр.` + (d.swapMask ? ` К файлу будет применён свайп ${C.swapLabel(d.swapMask)}.` : '')
     : problems.join('\n'));
-  $('resetFixRow').classList.toggle('hidden', !(d && d.resetForm === 'emu'));
+  $('resetFixRow').classList.toggle('hidden', !(d && d.menu && d.menu.model.id === 'sup400' && d.resetForm === 'emu'));
   return p;
 }
 
@@ -342,6 +351,7 @@ function doBuild(forEmulator) {
       raw: d.raw, swapMask: d.swapMask, chipSize: state.chipMB * C.MB,
       games: sel.map((x) => ({ name: x.name, nes: x.nes })),
       resetForm: $('resetFix').checked && d.resetForm === 'emu' ? 'unit' : null,
+      model: model(),
     });
     const base = d.fileName.replace(/\.[^.]*$/, '');
     if (forEmulator) {
@@ -351,7 +361,12 @@ function doBuild(forEmulator) {
       download(img, `${base}_custom_emu.bin`);
       toast('Сохранена версия для эмулятора');
     } else {
-      download(r.image, `${base}_custom.bin`);
+      let out = r.image;
+      if (d.tail && out.length === d.raw.length) {          // keep the programmer's file layout (array + 256 B)
+        out = new Uint8Array(r.image.length + d.tail.length);
+        out.set(r.image); out.set(d.tail, r.image.length);
+      }
+      download(out, `${base}_custom.bin`);
       toast('Прошивка сохранена');
     }
     msg($('buildMsg'), 'ok', `Собрано: ${r.plan.games.length} игр, ${C.fmtSize(r.plan.used)} данных игр в ${C.fmtSize(state.chipMB * C.MB)}.\n` +

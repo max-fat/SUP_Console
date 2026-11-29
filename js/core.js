@@ -1,12 +1,12 @@
 // SUP Console — core logic (no DOM). Works in the browser and in Node (tests).
 //
-// Flash layout of the Sup 400-in-1 (OneBus VT02/VT03) handheld, as documented by
-// nyh-workshop (Custom-ROM-Sup-Game-Box-400in1, MenuDisassembly-SupGameBox-400in1):
+// Flash layout of the Sup 400-in-1 / 500-in-1 (OneBus VT0x / VT3xx) handhelds:
 //   0x000000-0x07FFFF  menu region: boot code, TFT init, menus, test program  (kept as is)
-//   0x078000-0x07FFFF  English menu block (CPU $8000-$FFFF): names, list entries, launch table
+//   0x078000-0x07FFFF  menu block (CPU $8000-$FFFF): names, list entries, launch parameters
 //   0x080000-...       game data (PRG / CHR), placed here by this tool
 //
-// Only the English menu's list data (+ 4 small code patches) inside the menu region is rewritten.
+// Only the menu's list data (+ a few small code patches) inside the menu region is rewritten.
+// Every supported menu version is a "model" (MODELS below) with its own reader / writer / patches.
 
 export const KB = 1024;
 export const MB = 1024 * KB;
@@ -77,8 +77,8 @@ export const SWAP_CANDIDATES = (() => {
 // ------------------------------------------------------------------------------------------- menu list
 const eq = (a, off, b) => { for (let i = 0; i < b.length; i++) if (a[off + i] !== b[i]) return false; return true; };
 
-/** read the English list of a (logical, i.e. un-swapped) image. Returns null when no list is found. */
-export function readMenu(img) {
+/** SUP 400-in-1: read the English list of a logical image. Returns null when it is not this menu. */
+function readMenu400(img) {
   if (img.length < MENU_END) return null;
   const h = img.subarray(f(HEADER), f(HEADER) + 16);
   const count = h[0] | (h[1] << 8);
@@ -103,8 +103,20 @@ export function readMenu(img) {
     const p = img.slice(f(table) + 8 * row, f(table) + 8 * row + 8);
     games.push({ n: k + 1, sameAs: src !== k ? src + 1 : 0, name, row, params: p, ...windows(p) });
   }
-  const patches = PATCHES.map(([cpu, old, neu]) => eq(img, f(cpu), neu) ? 'new' : eq(img, f(cpu), old) ? 'old' : 'unknown');
-  return { count, remap, games, textScore: total ? good / total : 0, patches };
+  return { count, remap, games, textScore: total ? good / total : 0, patches: patchState(img, PATCHES) };
+}
+
+const patchState = (img, list) => list.map(([cpu, old, neu]) => eq(img, f(cpu), neu) ? 'new' : eq(img, f(cpu), old) ? 'old' : 'unknown');
+
+/** read the game list of a logical (un-swapped) image with every known model. Returns null when none matches. */
+export function readMenu(img) {
+  if (img.length < MENU_END) return null;
+  let best = null;
+  for (const model of MODELS) {
+    const m = model.read(img);
+    if (m && (!best || m.textScore > best.textScore)) best = { ...m, model };
+  }
+  return best;
 }
 
 function scoreImage(img) {
@@ -157,7 +169,13 @@ export function stubRegisters(p) {
 
 /** flash windows (PRG / CHR address + size) selected by 8 launch bytes */
 export function windows(p) {
-  const r = stubRegisters(p);
+  const w = windowsOf(stubRegisters(p));
+  if (w.prgSize === 0x4000 && (p[6] & 0x0F) !== 5) w.mapper = 4;
+  return w;
+}
+
+/** flash windows selected by a set of OneBus register values */
+export function windowsOf(r) {
   const m = PRG_MASK[r[0x410B] & 7];
   const prgAt = ((r[0x410A] & ~m & 0xFF) | ((r[0x4100] >> 4) << 8)) * 0x2000;
   const prgSize = (m + 1) * 0x2000;
@@ -167,8 +185,7 @@ export function windows(p) {
     chrAt = (((r[0x4100] & 0x0F) << 11) | (((r[0x2018] >> 4) & 7) << 8) | (r[0x201A] & mm)) * 0x400;
     chrSize = (im + 1) * 0x400;
   }
-  let mapper = prgSize <= 0x8000 && prgSize >= 0x4000 && (chrSize === 0x2000 || chrAt === null) ? 0 : 4;
-  if (prgSize === 0x4000 && (p[6] & 0x0F) !== 5) mapper = 4;
+  const mapper = prgSize <= 0x8000 && prgSize >= 0x4000 && (chrSize === 0x2000 || chrAt === null) ? 0 : 4;
   return { prgAt, prgSize, chrAt, chrSize, mirror: r.mirror, mapper };
 }
 
@@ -269,13 +286,13 @@ export function titleFromFile(fileName) {
   return t || base;
 }
 
-export const nameRoom = (n) => LINE - String(n).length - 1;   // n: 1-based game number
+export const nameRoom = (n, model = MODEL_400) => model.nameRoom(n);   // n: 1-based game number
 
 /** the name as the menu can show it */
-export function cleanName(raw, n) {
+export function cleanName(raw, n, model = MODEL_400) {
   let name = (raw || '').toUpperCase();
-  name = [...name].map((c) => (FONT.has(c) ? c : ' ')).join('').split(/\s+/).filter(Boolean).join(' ');
-  const room = nameRoom(n);
+  name = [...name].map((c) => (model.font.has(c) ? c : ' ')).join('').split(/\s+/).filter(Boolean).join(' ');
+  const room = nameRoom(n, model);
   if (name.length > room) name = name.slice(0, room).trimEnd();
   return name || `GAME ${n}`;
 }
@@ -312,10 +329,10 @@ const same = (a, b) => { if (a.length !== b.length) return false; for (let i = 0
  * plan the flash: names, unique PRG/CHR blocks, placement. Does not build the image.
  * games: [{ name, nes }] in menu order.  Returns { games, blocks, used, area, fits, errors, namesBytes }.
  */
-export function plan(games, chipSize) {
+export function plan(games, chipSize, model = MODEL_400) {
   const errors = [];
   const area = chipSize - MENU_END;
-  if (games.length > MAX_GAMES) errors.push(`слишком много игр: ${games.length} (максимум ${MAX_GAMES})`);
+  if (games.length > model.maxGames) errors.push(`слишком много игр: ${games.length} (максимум ${model.maxGames} для ${model.label})`);
   if (!games.length) errors.push('не выбрано ни одной игры');
   const blocks = [];                         // unique data blocks
   const find = (d) => {
@@ -326,7 +343,7 @@ export function plan(games, chipSize) {
   };
   let namesBytes = 0;
   const out = games.map((g, i) => {
-    const name = cleanName(g.name, i + 1);
+    const name = cleanName(g.name, i + 1, model);
     namesBytes += name.length + 1;
     const { prg, chr } = storedParts(g.nes);
     const pb = find(prg); pb.users.push(`${i + 1} PRG`);
@@ -334,7 +351,7 @@ export function plan(games, chipSize) {
     if (chr) { cb = find(chr); cb.users.push(`${i + 1} CHR`); }
     return { name, nes: g.nes, prgBlock: pb, chrBlock: cb };
   });
-  if (namesBytes > NAMES_SIZE) errors.push(`названия занимают ${namesBytes} байт, доступно ${NAMES_SIZE} (сократите названия)`);
+  if (namesBytes > model.namesSize) errors.push(`названия занимают ${namesBytes} байт, доступно ${model.namesSize} (сократите названия)`);
   // power-of-two blocks, largest first, packed one after another: always aligned, no gaps
   const order = [...blocks].sort((a, b) => b.size - a.size);
   let at = MENU_END;
@@ -343,12 +360,12 @@ export function plan(games, chipSize) {
   const fits = at <= chipSize;
   if (!fits) errors.push(`игры не помещаются: нужно ${fmtSize(used)}, доступно ${fmtSize(area)} (лишние ${fmtSize(used - area)})`);
   if (at > 16 * MB) errors.push('OneBus адресует не больше 16 МБ');
-  return { games: out, blocks, used, area, fits, errors, namesBytes };
+  return { games: out, blocks, used, area, fits, errors, namesBytes, model };
 }
 
 /** apply the menu patches (checking the original bytes) */
-export function applyPatches(img) {
-  for (const [cpu, old, neu, why] of PATCHES) {
+export function applyPatches(img, list = PATCHES) {
+  for (const [cpu, old, neu, why] of list) {
     const o = f(cpu);
     if (eq(img, o, neu)) continue;
     if (!eq(img, o, old)) throw new Error(`код меню по адресу $${cpu.toString(16).toUpperCase()} отличается от известного (${why}) — эта версия прошивки не поддерживается`);
@@ -356,7 +373,7 @@ export function applyPatches(img) {
   }
 }
 
-/** write header, names, entries and launch table */
+/** SUP 400-in-1: write header, names, entries and launch table */
 export function writeList(img, games) {
   const n = games.length;
   const blob = []; const ptrs = [];
@@ -392,21 +409,22 @@ export function writeList(img, games) {
  *   resetForm optional 'unit' / 'emu' to rewrite the reset code's opcode form
  * Returns { image (swapped back like the dump, ready to flash), logical (for emulators), plan, changed }.
  */
-export function build({ raw, swapMask, games, chipSize, resetForm = null }) {
-  const p = plan(games, chipSize);
+export function build({ raw, swapMask, games, chipSize, resetForm = null, model = MODEL_400 }) {
+  const p = plan(games, chipSize, model);
   if (p.errors.length) throw new Error(p.errors.join('\n'));
   const img = new Uint8Array(chipSize).fill(0xFF);
   swapBits(raw.subarray(0, MENU_END), swapMask, img.subarray(0, MENU_END));
-  applyPatches(img);
+  applyPatches(img, model.patches);
   for (const g of p.games) {
     g.prgAt = g.prgBlock.at;
     g.chrAt = g.chrBlock ? g.chrBlock.at : null;
     const mirror = g.nes.mirror;
     g.params = encode(g.prgAt, g.prgBlock.size, g.chrAt, g.chrBlock ? g.chrBlock.size : 0, mirror, !g.chrBlock);
     checkRoundtrip(g.params, g.prgAt, g.prgBlock.size, g.chrAt, !g.chrBlock, mirror, g.nes.mapper);
+    if (model.launchBytes) g.params = model.launchBytes(g.params);
   }
-  writeList(img, p.games);
-  if (resetForm) setResetCodeForm(img, resetForm);
+  model.write(img, p.games);
+  if (resetForm && model.id === 'sup400') setResetCodeForm(img, resetForm);
   for (const b of p.blocks) img.set(b.data, b.at);
   const logical = img.slice();
   swapBits(img, swapMask);
@@ -414,6 +432,105 @@ export function build({ raw, swapMask, games, chipSize, resetForm = null }) {
   for (let i = 0; i < MENU_END; i++) if (img[i] !== raw[i]) changed++;
   return { image: img, logical, plan: p, changed };
 }
+
+// ------------------------------------------------------------------------------------------- SUP 500-in-1
+// Menu of the "500 IN 1" handheld (same family as RetroFC / Sup 400in1 VT3xx). Menu block bank $3C-$3F = 0x78000:
+//   $A000      header: count (2), alt. count (2), layout bytes          (bank $3D, file 0x7A000)
+//   $A010      names, ASCII, $00-terminated, the N-th string is item N  (up to $AFFF)
+//   $8000      entries, 5 bytes: launch-set index (2), poke address (2), poke value  (500 entries)
+//   $E2C5      380 pointers to the launch sets ($C000 + 9*i)
+//   $C000      launch sets, 9 bytes: $4100, $2018, $201A, $410B, $4107-$410A, flags (bit 7 CHR-RAM, bit 0 H-mirroring)
+// Original quirks patched out: items >= 340 show / start item - 320, item 12 starts via a special path,
+// a Chinese list (separate graphics) and a 20-game mode selected by a pin.
+const S5 = { HEADER: 0xA000, NAMES: 0xA010, NAMES_END: 0xB000, ENTRIES: 0x8000, ENTRY: 5, SLOTS: 500, PTRS: 0xE2C5, SETS: 0xC000, MAX: 380 };
+export const FONT500 = new Set(" &'-.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+export const PATCHES500 = [
+  [0xDF07, hex('A59938E954'), hex('4C24DF'), 'без переадресации названий пунктов ≥ 341 → пункт − 320'],
+  [0xE10A, hex('AD6D0438E954'), hex('4C30E1'), 'без переадресации запуска пунктов ≥ 341 → пункт − 320'],
+  [0xEA9F, hex('AD6E04'), hex('60'), 'без особого запуска для пункта 12'],
+  [0xD9DA, hex('AD7905'), hex('A901EA'), 'всегда английский список (китайский — отдельная графика)'],
+  [0xD9E7, hex('AD7905'), hex('A901EA'), 'всегда английский список'],
+  [0xDBF8, hex('AD7905'), hex('A901EA'), 'всегда английский список'],
+  [0xE9EB, hex('AD7905'), hex('A901EA'), 'курсор выбора языка на ENGLISH'],
+  [0xF5D3, hex('A901'), hex('A900'), 'всегда основной список (не режим на 20 игр)'],
+];
+
+const regsOf500 = (b) => ({
+  0x4100: (b[0] & 0x77) | ((b[8] & 0x80) >> 4), 0x2018: b[1], 0x201A: b[2], 0x410B: b[3],
+  0x4107: b[4], 0x4108: b[5], 0x4109: b[6], 0x410A: b[7], 0x4118: b[8] & 0x80, mirror: b[8] & 0x0F ? 'H' : 'V',
+});
+
+function readMenu500(img) {
+  const h = f(S5.HEADER);
+  const count = img[h] | (img[h + 1] << 8);
+  if (count < 1 || count > S5.SLOTS) return null;
+  for (let i = 0; i < 4; i++) if ((img[f(S5.PTRS) + 2 * i] | (img[f(S5.PTRS) + 2 * i + 1] << 8)) !== S5.SETS + 9 * i) return null;
+  const patches = patchState(img, PATCHES500);
+  if (patches.filter((x) => x === 'unknown').length > 2) return null;
+  const remap = eq(img, f(0xDF07), PATCHES500[0][1]);
+  // names
+  const names = [];
+  let good = 0, total = 0;
+  for (let a = f(S5.NAMES); a < f(S5.NAMES_END) && names.length < S5.SLOTS;) {
+    let name = '';
+    for (; a < f(S5.NAMES_END) && img[a] !== 0 && name.length < 40; a++) {
+      const ch = String.fromCharCode(img[a]);
+      total++; if (FONT500.has(ch)) good++;
+      name += img[a] >= 0x20 && img[a] < 0x7F ? ch : '·';
+    }
+    a++;
+    names.push(name);
+  }
+  const games = [];
+  for (let k = 0; k < count; k++) {
+    const src = remap && k >= 340 ? k - 320 : k;
+    const e = f(S5.ENTRIES) + S5.ENTRY * src;
+    const set = img[e] | (img[e + 1] << 8);
+    let params = new Uint8Array(9).fill(0xFF), w = { prgAt: 0, prgSize: 0, chrAt: null, chrSize: 0, mirror: 'V', mapper: 4 };
+    if (set < S5.MAX) {
+      const ptr = img[f(S5.PTRS) + 2 * set] | (img[f(S5.PTRS) + 2 * set + 1] << 8);
+      if (ptr >= 0x8000 && ptr <= 0xFFF7) { params = img.slice(f(ptr), f(ptr) + 9); w = windowsOf(regsOf500(params)); }
+    }
+    games.push({ n: k + 1, sameAs: src !== k ? src + 1 : 0, name: names[src] ?? '', row: set, params, ...w });
+  }
+  return { count, remap, games, textScore: total ? good / total : 0, patches };
+}
+
+/** 8 launch bytes of the 400-in-1 format -> 9-byte launch set of the 500-in-1 */
+function launchBytes500(p) {
+  const r = stubRegisters(p);
+  return Uint8Array.from([r[0x4100] & 0x77, r[0x2018], r[0x201A], r[0x410B], r[0x4107], r[0x4108], r[0x4109], r[0x410A],
+    (r[0x4118] & 0x80) | (r.mirror === 'H' ? 1 : 0)]);
+}
+
+function writeList500(img, games) {
+  const n = games.length;
+  if (n > S5.MAX) throw new Error(`не больше ${S5.MAX} игр`);
+  const blob = [];
+  for (const g of games) { for (const c of g.name) blob.push(c.charCodeAt(0)); blob.push(0); }
+  if (blob.length > S5.NAMES_END - S5.NAMES) throw new Error('названия не помещаются');
+  img.fill(0xFF, f(S5.NAMES), f(S5.NAMES_END));
+  img.set(blob, f(S5.NAMES));
+  const ent = new Uint8Array(S5.ENTRY * S5.SLOTS);           // unused entries: set 0, no poke
+  games.forEach((g, k) => ent.set([k & 0xFF, k >> 8, 0, 0, 0], S5.ENTRY * k));
+  img.set(ent, f(S5.ENTRIES));
+  img.fill(0xFF, f(S5.SETS), f(S5.SETS) + 9 * S5.MAX);
+  games.forEach((g, k) => img.set(g.params, f(S5.SETS) + 9 * k));
+  img[f(S5.HEADER)] = n & 0xFF; img[f(S5.HEADER) + 1] = n >> 8;
+}
+
+// ------------------------------------------------------------------------------------------- models
+export const MODEL_400 = {
+  id: 'sup400', label: 'SUP 400-in-1', maxGames: MAX_GAMES, namesSize: NAMES_SIZE, font: FONT,
+  nameRoom: (n) => LINE - String(n).length - 1, read: readMenu400, write: writeList, patches: PATCHES,
+  fontText: 'A–Z 0–9 пробел ! " & \' - . / : @',
+};
+export const MODEL_500 = {
+  id: 'sup500', label: 'SUP 500-in-1', maxGames: S5.MAX, namesSize: S5.NAMES_END - S5.NAMES, font: FONT500,
+  nameRoom: (n) => 19 - Math.max(2, String(n).length), read: readMenu500, write: writeList500, patches: PATCHES500, launchBytes: launchBytes500,
+  fontText: 'A–Z 0–9 пробел & \' - .',
+};
+export const MODELS = [MODEL_400, MODEL_500];
 
 export function fmtSize(n) {
   if (n >= MB && n % (MB / 4) === 0) return `${+(n / MB).toFixed(2)} МБ`;
@@ -425,8 +542,17 @@ export function fmtSize(n) {
 export const hex6 = (n) => '0x' + n.toString(16).toUpperCase().padStart(6, '0');
 
 /** strip a 16-byte NES header from a dump saved as .nes (mapper 256) */
+/**
+ * Programmers (e.g. XGecu T48/T56) often append 256 bytes after the main array (TSOP56 S29GL / TC58FVM7 dumps:
+ * 8 MiB + 256 B, 64 MiB + 256 B). That tail is cut off for the analysis and appended unchanged when saving, so the
+ * output file has the same size and layout as the dump.
+ */
 export function normalizeDump(data) {
-  if (data.length >= 16 + MENU_END && data[0] === 0x4E && data[1] === 0x45 && data[2] === 0x53 && data[3] === 0x1A)
-    return { data: data.subarray(16), hadHeader: true };
-  return { data, hadHeader: false };
+  let header = null, tail = null;
+  if (data.length >= 16 + MENU_END && data[0] === 0x4E && data[1] === 0x45 && data[2] === 0x53 && data[3] === 0x1A) {
+    header = data.slice(0, 16); data = data.subarray(16);
+  }
+  const body = data.length - 256;
+  if (body >= MENU_END && (body & (body - 1)) === 0) { tail = data.slice(body); data = data.subarray(0, body); }
+  return { data, hadHeader: !!header, header, tail };
 }
