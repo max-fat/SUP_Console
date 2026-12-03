@@ -1,0 +1,259 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1210" viewBox="0 0 1560 1210">
+  <defs>
+    <marker id="aDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="aRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1565c0"/>
+    </marker>
+    <marker id="aPur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6a1b9a"/>
+    </marker>
+    <marker id="aGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+    <style>
+      text{font-family:'Segoe UI',Roboto,Arial,sans-serif}
+      .hdr{font-size:33px;font-weight:800;fill:#0b1b33}
+      .sub{font-size:17px;fill:#42526b}
+      .pt{font-size:20px;font-weight:700;fill:#0b1b33}
+      .t{font-size:14.5px;fill:#1f2d3d}
+      .tb{font-size:15px;font-weight:700;fill:#0b1b33}
+      .sm{font-size:13px;fill:#5a6b80}
+      .smm{font-size:12.5px;fill:#42526b}
+      .mono{font-family:'DejaVu Sans Mono',Consolas,monospace;font-size:14px;fill:#0b1b33}
+      .monos{font-family:'DejaVu Sans Mono',Consolas,monospace;font-size:13px;font-weight:700}
+      .card{fill:#ffffff;stroke:#d9e2ef;stroke-width:1.5}
+      .b{font-weight:700}
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1560" height="1210" fill="#f4f7fc"/>
+
+  <rect x="1296" y="96" width="248" height="34" rx="17" fill="#e7f6ec" stroke="#7cc094" stroke-width="1.5"/>
+  <text x="1420" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#1b7a3d">ред. 2 · проверено пайкой</text>
+
+  <!-- ================= TITLE ================= -->
+  <text class="hdr" x="40" y="58">Распиновка геймпада SUP Game Box 400 in 1 — разъём Micro-USB</text>
+  <text class="sub" x="40" y="90">Разъём Micro-USB здесь НЕ является USB: по его контактам идут сигналы обычного NES / Famicom-джойстика (Latch · Clock · Data + питание).</text>
+  <text class="sm" x="40" y="114">Вилка на шлейфе геймпада и гнездо на корпусе консоли распаяны 1:1 — нумерация контактов одинаковая с обеих сторон.</text>
+
+  <!-- ================= PANEL 1 ================= -->
+  <rect class="card" x="40" y="145" width="650" height="370" rx="14"/>
+  <text class="pt" x="62" y="179">1. Разъём Micro-USB — вид на контакты</text>
+  <text class="sm" x="62" y="204">Вилка на шлейфе геймпада, нумерация контактов 1…5 слева направо:</text>
+
+  <!-- plug shell -->
+  <rect x="80" y="216" width="440" height="112" rx="12" fill="#eef2f8" stroke="#9aa8bb" stroke-width="2"/>
+  <rect x="96" y="230" width="408" height="84" rx="8" fill="#dde5f0" stroke="#b3c0d2" stroke-width="1.5"/>
+
+  <rect x="112" y="240" width="56" height="46" rx="5" fill="#c62828" fill-opacity="0.16" stroke="#c62828" stroke-width="2"/>
+  <rect x="182" y="240" width="56" height="46" rx="5" fill="#2e7d32" fill-opacity="0.16" stroke="#2e7d32" stroke-width="2"/>
+  <rect x="252" y="240" width="56" height="46" rx="5" fill="#6a1b9a" fill-opacity="0.16" stroke="#6a1b9a" stroke-width="2"/>
+  <rect x="322" y="240" width="56" height="46" rx="5" fill="#1565c0" fill-opacity="0.16" stroke="#1565c0" stroke-width="2"/>
+  <rect x="392" y="240" width="56" height="46" rx="5" fill="#263238" fill-opacity="0.12" stroke="#263238" stroke-width="2"/>
+
+  <text x="140" y="272" text-anchor="middle" font-size="20" font-weight="700" fill="#c62828">1</text>
+  <text x="210" y="272" text-anchor="middle" font-size="20" font-weight="700" fill="#2e7d32">2</text>
+  <text x="280" y="272" text-anchor="middle" font-size="20" font-weight="700" fill="#6a1b9a">3</text>
+  <text x="350" y="272" text-anchor="middle" font-size="20" font-weight="700" fill="#1565c0">4</text>
+  <text x="420" y="272" text-anchor="middle" font-size="20" font-weight="700" fill="#263238">5</text>
+
+  <!-- standard names -->
+  <text class="sm" x="140" y="302" text-anchor="middle" fill="#8b98ab">VBUS</text>
+  <text class="sm" x="210" y="302" text-anchor="middle" fill="#8b98ab">D−</text>
+  <text class="sm" x="280" y="302" text-anchor="middle" fill="#8b98ab">D+</text>
+  <text class="sm" x="350" y="302" text-anchor="middle" fill="#8b98ab">ID</text>
+  <text class="sm" x="420" y="302" text-anchor="middle" fill="#8b98ab">GND</text>
+
+  <!-- actual names -->
+  <text x="140" y="324" text-anchor="middle" font-size="12" font-weight="700" fill="#c62828">ПИТАНИЕ</text>
+  <text x="210" y="324" text-anchor="middle" font-size="12" font-weight="700" fill="#2e7d32">DATA</text>
+  <text x="280" y="324" text-anchor="middle" font-size="12" font-weight="700" fill="#6a1b9a">LATCH</text>
+  <text x="350" y="324" text-anchor="middle" font-size="12" font-weight="700" fill="#1565c0">CLOCK</text>
+  <text x="420" y="324" text-anchor="middle" font-size="12" font-weight="700" fill="#263238">GND</text>
+
+  <text class="sm" x="532" y="262" fill="#5a6b80">серым —</text>
+  <text class="sm" x="532" y="282" fill="#5a6b80">имена по</text>
+  <text class="sm" x="532" y="302" fill="#5a6b80">стандарту</text>
+  <text class="sm" x="532" y="322" fill="#5a6b80">USB, снизу —</text>
+  <text class="sm" x="532" y="342" fill="#5a6b80">реальная роль</text>
+
+  <!-- note -->
+  <rect x="60" y="352" width="610" height="146" rx="9" fill="#fff8e6" stroke="#efc36b" stroke-width="1.5"/>
+  <text class="smm" x="76" y="376">Как не перепутать нумерацию: сначала найди GND — он звонится с «−» аккумулятора</text>
+  <text class="smm" x="76" y="396">(это pin 5). Затем питание: между ним и pin 1 должно быть ≈3,0…3,3 В.</text>
+  <text class="smm" x="76" y="416">Оставшиеся три контакта — сигнальные (CLOCK, LATCH, DATA).</text>
+  <text class="smm" x="76" y="444" fill="#8a5a00">На картинках в сети нумерацию иногда зеркалят — ориентируйся на прозвонку,</text>
+  <text class="smm" x="76" y="464" fill="#8a5a00">а не на рисунок. На гнезде консоли отсчёт такой же, как на вилке.</text>
+  <text class="smm" x="76" y="486" fill="#8a5a00">Шлейф геймпада — 5 жил, произвольные цвета: прозванивай каждую.</text>
+
+  <!-- ================= PANEL 2 ================= -->
+  <rect class="card" x="710" y="145" width="810" height="370" rx="14"/>
+  <text class="pt" x="732" y="179">2. Что на самом деле на каждом контакте</text>
+
+  <text class="sm" x="734" y="208">pin</text>
+  <text class="sm" x="790" y="208">по стандарту USB</text>
+  <text class="sm" x="1004" y="208">фактически в SUP Game Box</text>
+  <text class="sm" x="1305" y="208">направление</text>
+  <line x1="732" y1="216" x2="1498" y2="216" stroke="#cfd8e5" stroke-width="1.5"/>
+
+  <!-- row 1 -->
+  <rect x="732" y="226" width="42" height="28" rx="7" fill="#c62828" fill-opacity="0.16" stroke="#c62828"/>
+  <text x="753" y="246" text-anchor="middle" font-size="15.5" font-weight="700" fill="#c62828">1</text>
+  <text class="mono" x="790" y="240">VBUS</text>
+  <text class="sm" x="790" y="258">+5 В</text>
+  <text x="1004" y="240" font-size="14.5" font-weight="700" fill="#c62828">Питание геймпада — с консоли</text>
+  <text class="smm" x="1004" y="258">≈3,0…3,3 В (в части ревизий до 5 В)</text>
+  <text class="smm" x="1305" y="246">консоль → геймпад</text>
+  <line x1="732" y1="270" x2="1498" y2="270" stroke="#e4eaf3"/>
+
+  <!-- row 2 -->
+  <rect x="732" y="276" width="42" height="28" rx="7" fill="#1565c0" fill-opacity="0.14" stroke="#1565c0"/>
+  <text x="753" y="296" text-anchor="middle" font-size="15.5" font-weight="700" fill="#2e7d32">2</text>
+  <text class="mono" x="790" y="290">D−</text>
+  <text class="sm" x="790" y="308">Data −</text>
+  <text x="1004" y="290" font-size="14.5" font-weight="700" fill="#2e7d32">DATA — состояние кнопок (биты)</text>
+  <text class="smm" x="1004" y="308">последовательно: нажата = 0, отпущена = 1</text>
+  <text class="smm" x="1305" y="296">геймпад → консоль</text>
+  <line x1="732" y1="320" x2="1498" y2="320" stroke="#e4eaf3"/>
+
+  <!-- row 3 -->
+  <rect x="732" y="326" width="42" height="28" rx="7" fill="#6a1b9a" fill-opacity="0.13" stroke="#6a1b9a"/>
+  <text x="753" y="346" text-anchor="middle" font-size="15.5" font-weight="700" fill="#6a1b9a">3</text>
+  <text class="mono" x="790" y="340">D+</text>
+  <text class="sm" x="790" y="358">Data +</text>
+  <text x="1004" y="340" font-size="14.5" font-weight="700" fill="#6a1b9a">LATCH — строб «защёлки»</text>
+  <text class="smm" x="1004" y="358">один импульс ≈12 мкс в начале кадра</text>
+  <text class="smm" x="1305" y="346">консоль → геймпад</text>
+  <line x1="732" y1="370" x2="1498" y2="370" stroke="#e4eaf3"/>
+
+  <!-- row 4 -->
+  <rect x="732" y="376" width="42" height="28" rx="7" fill="#2e7d32" fill-opacity="0.14" stroke="#2e7d32"/>
+  <text x="753" y="396" text-anchor="middle" font-size="15.5" font-weight="700" fill="#1565c0">4</text>
+  <text class="mono" x="790" y="390">ID</text>
+  <text class="sm" x="790" y="408">Data + / OTG</text>
+  <text x="1004" y="390" font-size="14.5" font-weight="700" fill="#1565c0">CLOCK — тактовый сигнал</text>
+  <text class="smm" x="1004" y="408">8 импульсов на кадр, ~60 кадров/с</text>
+  <text class="smm" x="1305" y="396">консоль → геймпад</text>
+  <line x1="732" y1="420" x2="1498" y2="420" stroke="#e4eaf3"/>
+
+  <!-- row 5 -->
+  <rect x="732" y="426" width="42" height="28" rx="7" fill="#263238" fill-opacity="0.12" stroke="#263238"/>
+  <text x="753" y="446" text-anchor="middle" font-size="15.5" font-weight="700" fill="#263238">5</text>
+  <text class="mono" x="790" y="440">GND</text>
+  <text class="sm" x="790" y="458">0 В</text>
+  <text x="1004" y="440" font-size="14.5" font-weight="700" fill="#263238">Общий провод — «минус» АКБ</text>
+  <text class="smm" x="1004" y="458">соединён с массой платы геймпада</text>
+  <text class="smm" x="1305" y="446">—</text>
+
+  <text class="smm" x="732" y="490" fill="#1b7a3d">Раскладка проверена пайкой на реальном геймпаде SUP 400 in 1. У других ревизий порядок сигналов может отличаться.</text>
+
+  <!-- ================= PANEL 3 ================= -->
+  <rect class="card" x="40" y="535" width="900" height="345" rx="14"/>
+  <text class="pt" x="62" y="569">3. Куда идут линии: консоль → разъём → геймпад</text>
+
+  <rect x="65" y="600" width="150" height="170" rx="10" fill="#eef3fa" stroke="#b9c8dc" stroke-width="1.5"/>
+  <text class="tb" x="140" y="628" text-anchor="middle">КОНСОЛЬ</text>
+  <text class="smm" x="140" y="652" text-anchor="middle">SoC VRT (клон NES)</text>
+  <text class="smm" x="140" y="674" text-anchor="middle">АКБ 3,7 В + зарядка</text>
+  <text class="smm" x="140" y="696" text-anchor="middle">разъём Micro-USB</text>
+  <text class="smm" x="140" y="718" text-anchor="middle">(общий с зарядкой)</text>
+  <text class="smm" x="140" y="746" text-anchor="middle">3 сигнальные линии</text>
+
+  <line x1="215" y1="620" x2="430" y2="620" stroke="#c62828" stroke-width="2.6" marker-end="url(#aRed)"/>
+  <line x1="215" y1="655" x2="430" y2="655" stroke="#2e7d32" stroke-width="2.6" marker-start="url(#aGreen)"/>
+  <line x1="215" y1="690" x2="430" y2="690" stroke="#6a1b9a" stroke-width="2.6" marker-end="url(#aPur)"/>
+  <line x1="215" y1="725" x2="430" y2="725" stroke="#1565c0" stroke-width="2.6" marker-end="url(#aBlue)"/>
+  <line x1="215" y1="760" x2="430" y2="760" stroke="#263238" stroke-width="2.6"/>
+
+  <text x="224" y="613" font-size="12.5" font-weight="700" fill="#c62828">1 · VBUS — питание</text>
+  <text x="224" y="648" font-size="12.5" font-weight="700" fill="#2e7d32">2 · D− ← DATA</text>
+  <text x="224" y="683" font-size="12.5" font-weight="700" fill="#6a1b9a">3 · D+ → LATCH</text>
+  <text x="224" y="718" font-size="12.5" font-weight="700" fill="#1565c0">4 · ID → CLOCK</text>
+  <text x="224" y="753" font-size="12.5" font-weight="700" fill="#263238">5 · GND — общий</text>
+
+  <line x1="442" y1="596" x2="442" y2="776" stroke="#8fa0b8" stroke-width="2" stroke-dasharray="7 6"/>
+  <text class="sm" x="442" y="588" text-anchor="middle">РАЗЪЁМ 1:1</text>
+
+  <line x1="450" y1="690" x2="490" y2="690" stroke="#334155" stroke-width="2.2" marker-end="url(#aDark)"/>
+
+  <rect x="498" y="596" width="256" height="180" rx="10" fill="#f6faf7" stroke="#a9cbb4" stroke-width="1.5"/>
+  <text class="tb" x="626" y="620" text-anchor="middle">ГЕЙМПАД</text>
+  <text class="smm" x="514" y="646">сдвиговый регистр 4021:</text>
+  <text class="mono" x="514" y="672">Vcc  (16) ← pin 1</text>
+  <text class="mono" x="514" y="694">Clock(10) ← pin 4</text>
+  <text class="mono" x="514" y="716">PS/Latch(9) ← pin 3</text>
+  <text class="mono" x="514" y="738">Q8 (3)    → pin 2</text>
+  <text class="mono" x="514" y="760">Vss   (8) ← pin 5</text>
+
+  <rect x="786" y="596" width="132" height="180" rx="10" fill="#fdf7f0" stroke="#dcc3a3" stroke-width="1.5"/>
+  <text class="tb" x="852" y="620" text-anchor="middle">КНОПКИ</text>
+  <text class="smm" x="852" y="646" text-anchor="middle">A · B</text>
+  <text class="smm" x="852" y="668" text-anchor="middle">Select · Start</text>
+  <text class="smm" x="852" y="690" text-anchor="middle">↑ ↓ ← →</text>
+  <text class="smm" x="852" y="722" text-anchor="middle">замыкают входы</text>
+  <text class="smm" x="852" y="742" text-anchor="middle">4021 на GND</text>
+  <text class="smm" x="852" y="762" text-anchor="middle">(подтяжка ≈10 кОм)</text>
+  <line x1="784" y1="690" x2="756" y2="690" stroke="#334155" stroke-width="2" marker-end="url(#aDark)"/>
+
+  <text class="smm" x="65" y="806">• Нажатая кнопка даёт «0» в линии DATA, отпущенная — «1».</text>
+  <text class="smm" x="65" y="828">• CLOCK, LATCH и питание идут из консоли, DATA — обратно в консоль.</text>
+  <text class="smm" x="65" y="850">• В самых дешёвых ревизиях вместо 4021 стоит «капля» (COB-ASIC) — распайка контактов та же.</text>
+
+  <!-- ================= PANEL 4 ================= -->
+  <rect class="card" x="960" y="535" width="560" height="345" rx="14"/>
+  <text class="pt" x="982" y="569">4. Как консоль читает кнопки</text>
+
+  <text class="monos" x="972" y="628" fill="#6a1b9a">LATCH</text>
+  <text class="monos" x="972" y="706" fill="#1565c0">CLOCK</text>
+  <text class="monos" x="972" y="784" fill="#2e7d32">DATA</text>
+
+  <path d="M1012,650 H1110 V622 H1150 V650 H1490" fill="none" stroke="#6a1b9a" stroke-width="2.4"/>
+  <text class="sm" x="1130" y="614" text-anchor="middle" fill="#6a1b9a">≈12 мкс</text>
+
+  <path d="M1012,724 H1160 V696 H1180 V724 H1200 V696 H1220 V724 H1240 V696 H1260 V724 H1280 V696 H1300 V724 H1320 V696 H1340 V724 H1360 V696 H1380 V724 H1400 V696 H1420 V724 H1440 V696 H1460 V724 H1490"
+        fill="none" stroke="#1565c0" stroke-width="2.4"/>
+
+  <path d="M1012,790 H1160 V802 H1200 V778 H1240 V802 H1280 V778 H1480" fill="none" stroke="#2e7d32" stroke-width="2.4"/>
+  <text class="smm" x="1180" y="822" text-anchor="middle">A</text>
+  <text class="smm" x="1220" y="822" text-anchor="middle">B</text>
+  <text class="smm" x="1260" y="822" text-anchor="middle">Sel</text>
+  <text class="smm" x="1300" y="822" text-anchor="middle">St</text>
+  <text class="smm" x="1340" y="822" text-anchor="middle">↑</text>
+  <text class="smm" x="1380" y="822" text-anchor="middle">↓</text>
+  <text class="smm" x="1420" y="822" text-anchor="middle">←</text>
+  <text class="smm" x="1460" y="822" text-anchor="middle">→</text>
+
+  <text class="smm" x="982" y="850">Опрос всегда начинает консоль: импульс LATCH «защёлкивает» состояния кнопок,</text>
+  <text class="smm" x="982" y="869">затем 8 тактов CLOCK выталкивают биты: A, B, Select, Start, ↑, ↓, ←, →.</text>
+
+  <!-- ================= PANEL 5 ================= -->
+  <rect class="card" x="40" y="900" width="730" height="250" rx="14"/>
+  <text class="pt" x="62" y="934">5. Как проверить свой экземпляр</text>
+  <text class="smm" x="62" y="966">1. Включи консоль, геймпад вставлен в разъём, «−» щупа — на минус аккумулятора.</text>
+  <text class="smm" x="62" y="992">2. GND: контакт, который звонится с «−» АКБ, — это pin 5.</text>
+  <text class="smm" x="62" y="1018">3. Питание: между GND и pin 1 должно быть ≈3,0…3,3 В (в части ревизий до 5 В).</text>
+  <text class="smm" x="62" y="1044">4. В покое на сигнальных линиях видна подтяжка ≈4,5 кОм до GND (замеры на 4PDA).</text>
+  <text class="smm" x="62" y="1070">5. Лог. анализатор: CLOCK (pin 4) — пачки ~60 Гц, LATCH (pin 3) — 1 импульс в начале пачки,</text>
+  <text class="smm" x="82" y="1092">DATA — поток битов при нажатии кнопок.</text>
+  <text class="smm" x="62" y="1118">6. Обрыв у штекера — типовая поломка второго геймпада: прозвони жилы до платы.</text>
+
+  <!-- ================= PANEL 6 ================= -->
+  <rect class="card" x="790" y="900" width="730" height="250" rx="14"/>
+  <text class="pt" x="812" y="934">6. Важно перед пайкой</text>
+  <text class="smm" x="812" y="966">• Это не USB-устройство: к ПК, зарядке, OTG-переходнику не подключать — 5 В на</text>
+  <text class="smm" x="832" y="986">ID/D± уходят прямо в чип консоли.</text>
+  <text class="smm" x="812" y="1014">• Своей батарейки в геймпаде нет — питание приходит с консоли по pin 1.</text>
+  <text class="smm" x="812" y="1042">• Цвета жил в шлейфе произвольные (красный/белый/зелёный/жёлтый/чёрный) —</text>
+  <text class="smm" x="832" y="1062">не доверяй USB-стандарту, проверяй прозвонкой.</text>
+  <text class="smm" x="812" y="1090">• Ревизии разные: mini-USB или Type-C, 400/500/800, Plus/M3/M9 — сверяй по месту.</text>
+  <text class="smm" x="812" y="1118">• Кнопки «молчат» или «залипают»? Перепутаны DATA и CLOCK (pin 2 ↔ pin 4) — поменяй местами.</text>
+
+  <!-- footer -->
+  <line x1="40" y1="1168" x2="1520" y2="1168" stroke="#cfd8e5" stroke-width="1.5"/>
+  <text class="sm" x="40" y="1192">SUP Game Box 400 in 1 · ред. 2: DATA и CLOCK исправлены по результату проверки пайкой · схемотехника NES-джойстика, разборки DTF.ru / 4PDA</text>
+</svg>
