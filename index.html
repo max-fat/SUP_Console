@@ -164,8 +164,94 @@
     <section class="card">
       <details class="spoiler" id="pinoutSpoiler">
         <summary>Распиновка micro-USB порта</summary>
-        <div style="margin-top: 12px;">
-          <img src="img/sup-microusb.svg" alt="Распиновка micro-USB порта" style="max-width: 100%; height: auto; border-radius: 6px; display: block;">
+        <div style="margin-top: 14px; display: grid; gap: 16px;">
+          <p class="muted" style="margin: 0; font-size: 13px;">
+            В портативных консолях SUP (400-in-1 / 500-in-1) разъём micro-USB используется не только для зарядки (+5 В и GND),
+            но и для подключения второго геймпада (последовательный протокол NES/Famicom на линиях данных).
+          </p>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+            <!-- Схема разъёма -->
+            <div style="background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 14px;">
+              <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Разъём micro-USB (вид спереди)</div>
+              <svg viewBox="0 0 280 90" style="width: 100%; max-width: 280px; height: auto; display: block;">
+                <path d="M25,18 L255,18 L266,34 L256,66 L24,66 L14,34 Z" fill="#131722" stroke="#5b6b9a" stroke-width="2"/>
+                <rect x="40" y="34" width="200" height="14" rx="3" fill="#232a3d" stroke="#3a4563" stroke-width="1"/>
+                <rect x="52" y="37" width="22" height="8" rx="1.5" fill="#ff5d6c"/>
+                <rect x="92" y="37" width="22" height="8" rx="1.5" fill="#3ddc84"/>
+                <rect x="132" y="37" width="22" height="8" rx="1.5" fill="#ffb000"/>
+                <rect x="172" y="37" width="22" height="8" rx="1.5" fill="#20b9c9"/>
+                <rect x="212" y="37" width="22" height="8" rx="1.5" fill="#8d95ad"/>
+                <text x="63" y="82" fill="#e6e9f2" font-size="11" text-anchor="middle" font-family="monospace">1</text>
+                <text x="103" y="82" fill="#e6e9f2" font-size="11" text-anchor="middle" font-family="monospace">2</text>
+                <text x="143" y="82" fill="#e6e9f2" font-size="11" text-anchor="middle" font-family="monospace">3</text>
+                <text x="183" y="82" fill="#e6e9f2" font-size="11" text-anchor="middle" font-family="monospace">4</text>
+                <text x="223" y="82" fill="#e6e9f2" font-size="11" text-anchor="middle" font-family="monospace">5</text>
+              </svg>
+            </div>
+
+            <!-- Таблица контактов -->
+            <div class="table-wrap" style="margin: 0;">
+              <table class="tbl" style="font-size: 13px;">
+                <thead><tr><th>Пин</th><th>USB</th><th>SUP (геймпад 2)</th></tr></thead>
+                <tbody>
+                  <tr><td><span style="color:#ff5d6c;font-weight:700">1</span></td><td>VCC (+5V)</td><td>Питание +5V / +3.3V</td></tr>
+                  <tr><td><span style="color:#3ddc84;font-weight:700">2</span></td><td>D−</td><td>DATA (данные, от геймпада)</td></tr>
+                  <tr><td><span style="color:#ffb000;font-weight:700">3</span></td><td>D+</td><td>CLK (тактирование, к геймпаду)</td></tr>
+                  <tr><td><span style="color:#20b9c9;font-weight:700">4</span></td><td>ID</td><td>LATCH (защёлка, к геймпаду)</td></tr>
+                  <tr><td><span style="color:#8d95ad;font-weight:700">5</span></td><td>GND</td><td>Общий провод (земля)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+            <!-- Направление сигналов -->
+            <div style="background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 14px;">
+              <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Направление сигналов</div>
+              <svg viewBox="0 0 320 120" style="width: 100%; height: auto; display: block;">
+                <rect x="8" y="14" width="84" height="92" rx="8" fill="#1b2030" stroke="#5b6b9a" stroke-width="1.5"/>
+                <text x="50" y="64" fill="#e6e9f2" font-size="12" text-anchor="middle" font-weight="600">Консоль</text>
+                <rect x="228" y="14" width="84" height="92" rx="8" fill="#1b2030" stroke="#5b6b9a" stroke-width="1.5"/>
+                <text x="270" y="64" fill="#e6e9f2" font-size="12" text-anchor="middle" font-weight="600">Геймпад 2</text>
+
+                <line x1="92" y1="26" x2="222" y2="26" stroke="#ff5d6c" stroke-width="2"/>
+                <polygon points="222,22 228,26 222,30" fill="#ff5d6c"/>
+                <text x="160" y="22" fill="#ff5d6c" font-size="10" text-anchor="middle" font-family="monospace">1: +5V</text>
+
+                <line x1="98" y1="45" x2="228" y2="45" stroke="#3ddc84" stroke-width="2"/>
+                <polygon points="98,41 92,45 98,49" fill="#3ddc84"/>
+                <text x="160" y="41" fill="#3ddc84" font-size="10" text-anchor="middle" font-family="monospace">2: DATA</text>
+
+                <line x1="92" y1="64" x2="222" y2="64" stroke="#ffb000" stroke-width="2"/>
+                <polygon points="222,60 228,64 222,68" fill="#ffb000"/>
+                <text x="160" y="60" fill="#ffb000" font-size="10" text-anchor="middle" font-family="monospace">3: CLK</text>
+
+                <line x1="92" y1="83" x2="222" y2="83" stroke="#20b9c9" stroke-width="2"/>
+                <polygon points="222,79 228,83 222,87" fill="#20b9c9"/>
+                <text x="160" y="79" fill="#20b9c9" font-size="10" text-anchor="middle" font-family="monospace">4: LATCH</text>
+
+                <line x1="92" y1="100" x2="228" y2="100" stroke="#8d95ad" stroke-width="2"/>
+                <text x="160" y="96" fill="#8d95ad" font-size="10" text-anchor="middle" font-family="monospace">5: GND</text>
+              </svg>
+            </div>
+
+            <!-- Диаграмма сигналов -->
+            <div style="background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 14px;">
+              <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Диаграмма сигналов (8 бит, NES)</div>
+              <svg viewBox="0 0 320 120" style="width: 100%; height: auto; display: block;">
+                <text x="6" y="30" fill="#20b9c9" font-size="10" font-family="monospace">LATCH</text>
+                <polyline points="48,32 62,32 62,16 82,16 82,32 310,32" fill="none" stroke="#20b9c9" stroke-width="2"/>
+
+                <text x="6" y="65" fill="#ffb000" font-size="10" font-family="monospace">CLK</text>
+                <polyline points="48,67 92,67 92,51 105,51 105,67 118,67 118,51 131,51 131,67 144,67 144,51 157,51 157,67 170,67 170,51 183,51 183,67 196,67 196,51 209,51 209,67 222,67 222,51 235,51 235,67 248,67 248,51 261,51 261,67 274,67 274,51 287,51 287,67 310,67" fill="none" stroke="#ffb000" stroke-width="2"/>
+
+                <text x="6" y="100" fill="#3ddc84" font-size="10" font-family="monospace">DATA</text>
+                <polyline points="48,86 92,86 92,102 118,102 118,86 144,86 144,102 170,102 170,86 310,86" fill="none" stroke="#3ddc84" stroke-width="2"/>
+                <text x="180" y="114" fill="#8d95ad" font-size="9" text-anchor="middle" font-family="monospace">A · B · Sel · Start · Up · Down · Left · Right</text>
+              </svg>
+            </div>
+          </div>
         </div>
       </details>
     </section>
